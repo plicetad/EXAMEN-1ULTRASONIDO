@@ -37,3 +37,10 @@ ffmpeg -y -v error -f concat -i l.txt -i voz.wav -filter_complex "[1:a]adelay=$(
 printf "file 'escenas_1_2_3_recortada.mp4'\nfile 'cierre.mp4'\n" > l2.txt
 ffmpeg -y -v error -f concat -i l2.txt -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -r 24 -c:a aac -b:a 192k -ar 48000 -movflags +faststart video_final_reflexion.mp4
 ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_frame_rate,sample_rate -of default=nw=1 video_final_reflexion.mp4
+
+# 5) sellos animados sincronizados con la voz (genera sellos_frames/ y video_final_reflexion_sellos.mp4)
+python3 -I sellos.py
+ffmpeg -y -v error -i video_final_reflexion.mp4 -framerate 24 -i sellos_frames/%04d.png \
+  -filter_complex "[1:v]format=rgba,setpts=PTS+$(python3 -c "print($CUT+$LEAD)")/TB[ov];[0:v][ov]overlay=eof_action=pass:format=auto,format=yuv420p[v]" \
+  -map "[v]" -map 0:a -c:v libx264 -crf 18 -preset medium -c:a copy -movflags +faststart video_final_reflexion_sellos.mp4
+rm -rf sellos_frames
